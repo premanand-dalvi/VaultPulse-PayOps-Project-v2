@@ -1,0 +1,75 @@
+pipeline {
+    agent any
+    environment {
+        AWS_REGION     = 'ap-south-1'
+        CLUSTER_NAME   = 'vaultpulse-eks-cluster'
+        DOCKER_USER    = 'premananddalvi2005'
+        FRONTEND_IMAGE = "${DOCKER_USER}/vaultpulse-frontend"
+        BACKEND_IMAGE  = "${DOCKER_USER}/vaultpulse-backend"
+        IMAGE_TAG      = "${BUILD_NUMBER}"
+    }
+    stages {
+        stage('Checkout') { steps { checkout scm } }
+        stage('Maven Build') { steps { sh 'cd backend && chmod +x mvnw && ./mvnw clean package -DskipTests' } }
+        stage('SonarQube Scan') {
+            steps {
+                withSonarQubeEnv('sonar-server') {
+                    sh 'cd backend && ./mvnw sonar:sonar -Dsonar.projectKey=vaultpulse-backend'
+                }
+            }
+        }
+        stage('Docker Build') {
+            steps {
+                sh '''
+                    docker build -t ${FRONTEND_IMAGE}:${IMAGE_TAG} -t ${FRONTEND_IMAGE}:latest ./frontend
+                    docker build -t ${BACKEND_IMAGE}:${IMAGE_TAG} -t ${BACKEND_IMAGE}:latest ./backend
+                '''
+            }
+        }
+        stage('Trivy Scan') {
+            steps {
+                sh '''
+                    trivy image --severity HIGH,CRITICAL --exit-code 0 ${FRONTEND_IMAGE}:${IMAGE_TAG}
+                    trivy image --severity HIGH,CRITICAL --exit-code 0 ${BACKEND_IMAGE}:${IMAGE_TAG}
+                '''
+            }
+        }
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
+                    sh '''
+                        set +x
+                        echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
+                        docker push ${FRONTEND_IMAGE}:${IMAGE_TAG}
+                        docker push ${FRONTEND_IMAGE}:latest
+                        docker push ${BACKEND_IMAGE}:${IMAGE_TAG}
+                        docker push ${BACKEND_IMAGE}:latest
+                        docker logout
+                    '''
+                }
+            }
+        }
+        stage('Helm Deploy to EKS') {
+            steps {
+                sh '''
+                    aws eks update-kubeconfig --region ${AWS_REGION} --name ${CLUSTER_NAME}
+                    helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx || true
+                    helm repo add metrics-server https://kubernetes-sigs.github.io/metrics-server/ || true
+                    helm repo update
+                    helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --namespace ingress-nginx --create-namespace --wait
+                    helm upgrade --install metrics-server metrics-server/metrics-server --namespace kube-system --wait
+                    helm upgrade --install vaultpulse ./helm/vaultpulse \
+                        --namespace vaultpulse --create-namespace \
+                        --set backend.image=${BACKEND_IMAGE} --set backend.tag=${IMAGE_TAG} \
+                        --set frontend.image=${FRONTEND_IMAGE} --set frontend.tag=${IMAGE_TAG} \
+                        --wait --timeout 5m
+                    kubectl get pods -n vaultpulse
+                    kubectl get ingress -n vaultpulse
+                '''
+            }
+        }
+    }
+    post {
+        always { sh 'docker rmi -f ${FRONTEND_IMAGE}:${IMAGE_TAG} ${BACKEND_IMAGE}:${IMAGE_TAG} || true' }
+    }
+}

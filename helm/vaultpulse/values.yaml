@@ -1,0 +1,12 @@
+backend:
+  image: premananddalvi2005/vaultpulse-backend
+  tag: latest
+  replicas: 2
+frontend:
+  image: premananddalvi2005/vaultpulse-frontend
+  tag: latest
+  replicas: 2
+postgres:
+  dbName: vaultpulse_db
+  dbUser: vaultadmin
+  dbPassword: VaultPulse@2026

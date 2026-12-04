@@ -1,0 +1,11 @@
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+target/
+**/target/
+node_modules/
+**/node_modules/
+.idea/
+.vscode/
