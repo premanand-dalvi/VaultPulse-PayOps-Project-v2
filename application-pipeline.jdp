@@ -14,7 +14,7 @@ pipeline {
         stage('SonarQube Scan') {
             steps {
                 withSonarQubeEnv('sonar-server') {
-                    sh 'cd backend && ./mvnw sonar:sonar -Dsonar.projectKey=vaultpulse-backend'
+                    sh 'cd backend && ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=vaultpulse-backend -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_AUTH_TOKEN'
                 }
             }
         }
