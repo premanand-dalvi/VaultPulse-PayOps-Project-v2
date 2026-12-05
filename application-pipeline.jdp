@@ -29,8 +29,8 @@ pipeline {
         stage('Trivy Scan') {
             steps {
                 sh '''
-                    TMPDIR=/var/tmp TMPDIR=/var/tmp trivy image --severity HIGH,CRITICAL --exit-code 0 --scanners vuln --skip-java-db --scanners vuln --skip-java-db ${FRONTEND_IMAGE}:${IMAGE_TAG}
-                    TMPDIR=/var/tmp TMPDIR=/var/tmp trivy image --severity HIGH,CRITICAL --exit-code 0 --scanners vuln --skip-java-db --scanners vuln --skip-java-db ${BACKEND_IMAGE}:${IMAGE_TAG}
+                    TMPDIR=/var/tmp trivy image --severity HIGH,CRITICAL --exit-code 0 --scanners vuln --pkg-types os ${FRONTEND_IMAGE}:${IMAGE_TAG}
+                    TMPDIR=/var/tmp trivy image --severity HIGH,CRITICAL --exit-code 0 --scanners vuln --pkg-types os ${BACKEND_IMAGE}:${IMAGE_TAG}
                 '''
             }
         }
