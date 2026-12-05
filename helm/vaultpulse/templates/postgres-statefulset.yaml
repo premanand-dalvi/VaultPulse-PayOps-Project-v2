@@ -45,7 +45,8 @@ spec:
     - metadata:
         name: postgres-storage
       spec:
-        accessModes: ["ReadWriteOnce"]
+        storageClassName: gp2
+      accessModes: ["ReadWriteOnce"]
         resources:
           requests:
             storage: 5Gi
