@@ -5,66 +5,6 @@
 [![CI/CD](https://img.shields.io/badge/CI%2FCD-Jenkins%20%7C%20Trivy-D24939?style=for-the-badge&logo=jenkins)](https://www.jenkins.io/)
 [![Stack](https://img.shields.io/badge/Stack-Spring%20Boot%20%7C%20React%20%7C%20PostgreSQL-10B981?style=for-the-badge)](#tech-stack)
 
-**VaultPulse PG & Building Command** is a full-stack PG hostel and apartment building operations platform built on **AWS EKS (`ap-south-1`)**, **Spring Boot**, **React (Vite)**, and **PostgreSQL**, delivered through a multi-stage **Jenkins + Trivy + Docker + Kubernetes** pipeline.
-
-Live Domain: **`https://premanand.online`**
-
----
-
-## Why This Project Exists
-
-Managing PG accommodations, shared rooms, beds, rent collection, utility split bills, leave notices, visitor passes, and resident communication on spreadsheets or chat apps gets messy fast. **VaultPulse PG & Building Command** separates **Owner Control** from **Resident Self-Service** with clear access rules:
-
-* **Protected Owner Vault:** Only the building owner with the valid owner security passkey can unlock full building and bed management.
-* **Owner-Approved Resident Access:** Only residents whose email is explicitly added by the owner can sign in to the customer portal.
-* **Real-Time Operational Visibility:** Track total beds, occupied vs. vacant beds, collected vs. pending rent, electricity meter units, notices, and resident tickets in one place.
-
----
-
-## Core Features
-
-### 1. Role-Based Access & Security Gate
-* **Owner Vault Sign-In:** Dedicated owner login flow protected by an owner security passkey (`prem2005`). Unauthorized users cannot claim owner/admin access.
-* **Admin-Approved Customer Roster:** Owners add or revoke approved resident emails along with room and bed assignments; unapproved emails are blocked.
-
-### 2. Owner / Building Admin Command Center
-* **Interactive Building & Room Visual Map:** Filter by building, inspect floors and rooms, and click any bed card to load its live details into the editor.
-* **Full CRUD on Rooms & Beds:** Add new rooms/beds, edit resident assignments, update monthly rent or meter units, change occupancy (`VACANT`, `OCCUPIED`, `LEAVE_REQUESTED`) or rent status (`PAID`, `PENDING`), and delete units.
-* **Notice Board Publisher:** Broadcast water maintenance, rent reminders, or building announcements directly to residents.
-* **Resident Inbox & Resolution:** Review rent receipts, room leave requests, visitor gate passes, complaints, and messages—and reply/resolve them in place.
-* **Statement Export:** Download a quick plain-text summary report of bed occupancy and rent totals.
-
-### 3. Customer / Resident Self-Service Portal
-* **Room, Bed & Rent Overview:** View assigned building, floor, room, bed, monthly rent, meter units/utility share, rent status, and occupancy status.
-* **One-Click Rent + Utility Payment:** Mark monthly dues as paid and automatically record a payment receipt entry.
-* **Room Leave / Vacating Request:** Submit vacating notices or leave reasons that update bed status and notify the owner.
-* **Visitor Gate Pass Request:** Raise visitor entry requests with visitor name and purpose.
-* **Direct Message, Complaint & Feedback:** Send messages or maintenance complaints to the owner and track replies.
-
----
-
-## Architecture & CI/CD Workflow
-
-```text
-+-------------------+      +------------------------+      +-----------------------+
-|  Developer / Git  | ---> |  Jenkins Build & Scan  | ---> |  AWS EKS (ap-south-1) |
-|  (GitHub main)    |      |  Maven + Docker + S3   |      |  Frontend + Backend   |
-+-------------------+      |  + Trivy Vulnerability |      |  + PostgreSQL PVC     |
-                           +------------------------+      +-----------------------+
-                                                                        ^
-                                                                        |
-                                                                Route 53 DNS
-                                                           (premanand.online)
-cd /root/project/VaultPulse-PayOps-Project-v2/VaultPulse-PayOps-Project-v2 || exit
-
-cat << 'EOF' > README.md
-# VaultPulse PG & Building Command
-
-[![Cloud](https://img.shields.io/badge/Cloud-AWS%20EKS%20%7C%20Route%2053-FF9900?style=for-the-badge&logo=amazonaws)](https://aws.amazon.com/)
-[![Containers](https://img.shields.io/badge/Containers-Docker%20%7C%20Kubernetes-326CE5?style=for-the-badge&logo=kubernetes)](https://kubernetes.io/)
-[![CI/CD](https://img.shields.io/badge/CI%2FCD-Jenkins%20%7C%20Trivy-D24939?style=for-the-badge&logo=jenkins)](https://www.jenkins.io/)
-[![Stack](https://img.shields.io/badge/Stack-Spring%20Boot%20%7C%20React%20%7C%20PostgreSQL-10B981?style=for-the-badge)](#tech-stack)
-
 **VaultPulse PG & Building Command** is a full-stack PG hostel and residential building operations platform built on **AWS EKS (`ap-south-1`)**, **Spring Boot**, **React (Vite)**, and **PostgreSQL**, delivered through an automated **Jenkins + Trivy + Docker + Kubernetes** pipeline.
 
 * **Live Production Domain:** `https://premanand.online`
