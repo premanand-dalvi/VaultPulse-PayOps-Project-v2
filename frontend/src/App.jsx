@@ -6,9 +6,19 @@ import {
   submitTransaction,
   updateTxnStatus,
   deleteTransaction,
+  getUserProfile,
+  loginUser,
+  signupUser,
+  logoutUser,
+  startFreshGuestSession,
 } from "./api/paymentApi";
 
 const App = () => {
+  const [profile, setProfile] = useState(() => getUserProfile());
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState("login"); // "login" | "signup" | "profile"
+  const [authForm, setAuthForm] = useState({ name: "", email: "", role: "DevOps & PayOps Analyst" });
+
   const [txns, setTxns] = useState([]);
   const [stats, setStats] = useState({
     totalCount: 0,
@@ -36,7 +46,9 @@ const App = () => {
     }
   };
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    refresh();
+  }, [profile.workspaceId]);
 
   const handleRouteTxn = async (e) => {
     e.preventDefault();
@@ -50,6 +62,30 @@ const App = () => {
     refresh();
   };
 
+  const handleAuthSubmit = (e) => {
+    e.preventDefault();
+    if (!authForm.email.trim()) return;
+    const updated =
+      authMode === "signup"
+        ? signupUser(authForm)
+        : loginUser(authForm);
+    setProfile(updated);
+    setAuthOpen(false);
+    setAuthForm({ name: "", email: "", role: "DevOps & PayOps Analyst" });
+  };
+
+  const handleFreshSession = () => {
+    const fresh = startFreshGuestSession();
+    setProfile(fresh);
+    setAuthOpen(false);
+  };
+
+  const handleLogout = () => {
+    const guest = logoutUser();
+    setProfile(guest);
+    setAuthOpen(false);
+  };
+
   return (
     <div className="shell">
       <header className="header">
@@ -60,8 +96,103 @@ const App = () => {
             <p>High-Availability UPI &amp; Payment Gateway Switching + Fraud Scoring Engine</p>
           </div>
         </div>
-        <div className="live-pill">● NPCI Switch: Active | PostgreSQL HA Ledger: Connected</div>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <div className="live-pill">
+            ● {profile.name} ({profile.workspaceId})
+          </div>
+          <button
+            type="button"
+            className="act"
+            onClick={() => {
+              setAuthMode("profile");
+              setAuthOpen(true);
+            }}
+          >
+            Profile
+          </button>
+          <button
+            type="button"
+            className="act"
+            onClick={() => {
+              setAuthMode("login");
+              setAuthOpen(true);
+            }}
+          >
+            {profile.isAuthenticated ? "Switch Account" : "Login / Sign Up"}
+          </button>
+          <button type="button" className="act" onClick={handleFreshSession}>
+            New Session
+          </button>
+        </div>
       </header>
+
+      {authOpen && (
+        <div className="card" style={{ marginBottom: "18px", border: "1px solid #475569" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button type="button" className="act" onClick={() => setAuthMode("profile")}>Profile</button>
+              <button type="button" className="act" onClick={() => setAuthMode("login")}>Login</button>
+              <button type="button" className="act" onClick={() => setAuthMode("signup")}>Sign Up</button>
+            </div>
+            <button type="button" className="act act-del" onClick={() => setAuthOpen(false)}>Close</button>
+          </div>
+
+          {authMode === "profile" ? (
+            <div>
+              <div className="card-head">Operator Profile &amp; Isolated Workspace</div>
+              <p className="mono" style={{ margin: "6px 0" }}>Name: {profile.name}</p>
+              <p className="mono" style={{ margin: "6px 0" }}>Email: {profile.email}</p>
+              <p className="mono" style={{ margin: "6px 0" }}>Role: {profile.role}</p>
+              <p className="mono" style={{ margin: "6px 0" }}>Workspace ID: {profile.workspaceId}</p>
+              <div style={{ display: "flex", gap: "10px", marginTop: "12px", flexWrap: "wrap" }}>
+                <button type="button" className="act" onClick={handleFreshSession}>Start Fresh Isolated Session</button>
+                {profile.isAuthenticated && (
+                  <button type="button" className="act act-del" onClick={handleLogout}>Logout</button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleAuthSubmit}>
+              <div className="card-head">
+                {authMode === "signup" ? "Create Operator Account (Separate Ledger)" : "Sign In to Operator Workspace"}
+              </div>
+              <div className="field">
+                <label>Full Name</label>
+                <input
+                  className="input"
+                  placeholder="e.g. Premanand Dalavi"
+                  value={authForm.name}
+                  onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Email Address</label>
+                <input
+                  type="email"
+                  className="input"
+                  placeholder="name@example.com"
+                  value={authForm.email}
+                  onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
+                  required
+                />
+              </div>
+              {authMode === "signup" && (
+                <div className="field">
+                  <label>Role</label>
+                  <input
+                    className="input"
+                    value={authForm.role}
+                    onChange={(e) => setAuthForm({ ...authForm, role: e.target.value })}
+                  />
+                </div>
+              )}
+              <button className="btn-submit" type="submit">
+                {authMode === "signup" ? "Sign Up & Open Workspace" : "Login & Load Workspace"}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
       <section className="kpis">
         <div className="kpi"><div className="kpi-title">Processed Volume</div><div className="kpi-num" style={{ color: "#fbbf24" }}>₹{stats.totalVolumeInr.toLocaleString("en-IN")}</div></div>

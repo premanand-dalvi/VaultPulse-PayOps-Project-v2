@@ -8,4 +8,6 @@ import java.util.List;
 @Repository
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransaction, Long> {
     List<PaymentTransaction> findAllByOrderByIdDesc();
+    List<PaymentTransaction> findByWorkspaceIdOrderByIdDesc(String workspaceId);
+    List<PaymentTransaction> findByWorkspaceId(String workspaceId);
 }

@@ -21,8 +21,14 @@ public class PaymentTransaction {
     private String settlementStatus;
     private String timestamp;
 
+    @Column(name = "workspace_id", nullable = false)
+    private String workspaceId = "default";
+
     @PrePersist
     public void evaluateTransaction() {
+        if (this.workspaceId == null || this.workspaceId.isBlank()) {
+            this.workspaceId = "default";
+        }
         this.timestamp = LocalDateTime.now().toString().substring(0, 19).replace("T", " ");
         double amt = (this.amountInr != null) ? this.amountInr : 0.0;
         int lat = (this.latencyMs != null) ? this.latencyMs : 120;
@@ -76,4 +82,7 @@ public class PaymentTransaction {
 
     public String getTimestamp() { return timestamp; }
     public void setTimestamp(String timestamp) { this.timestamp = timestamp; }
+
+    public String getWorkspaceId() { return workspaceId; }
+    public void setWorkspaceId(String workspaceId) { this.workspaceId = workspaceId; }
 }
