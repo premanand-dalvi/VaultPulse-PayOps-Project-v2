@@ -1,130 +1,98 @@
 import axios from "axios";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "/api";
-const WS_KEY = "vaultpulse_workspace_id";
-const PROFILE_KEY = "vaultpulse_user_profile";
-const USERS_KEY = "vaultpulse_registered_users";
+const SESSION_KEY = "pg_active_session";
+const ACCOUNTS_KEY = "pg_registered_accounts";
 
-function generateWorkspaceId(prefix = "ws") {
-  const rand =
-    typeof crypto !== "undefined" && crypto.randomUUID
-      ? crypto.randomUUID().slice(0, 8)
-      : Math.random().toString(36).slice(2, 10);
-  return `${prefix}_${rand}`;
-}
+const DEFAULT_ACCOUNTS = [
+  {
+    name: "Owner Admin",
+    email: "owner@vaultpulse.in",
+    role: "ADMIN",
+    roomNumber: "Admin-Desk",
+    bedCode: "HQ",
+  },
+  {
+    name: "Rohan Deshmukh",
+    email: "rohan@resident.in",
+    role: "CUSTOMER",
+    roomNumber: "101",
+    bedCode: "Bed-A",
+  },
+];
 
-export function getWorkspaceId() {
-  let ws = localStorage.getItem(WS_KEY);
-  if (!ws) {
-    ws = generateWorkspaceId("guest");
-    localStorage.setItem(WS_KEY, ws);
-  }
-  return ws;
-}
-
-export function getUserProfile() {
+export function getAccounts() {
   try {
-    const raw = localStorage.getItem(PROFILE_KEY);
+    const raw = localStorage.getItem(ACCOUNTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (_) {}
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(DEFAULT_ACCOUNTS));
+  return DEFAULT_ACCOUNTS;
+}
+
+export function getActiveSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
     if (raw) return JSON.parse(raw);
   } catch (_) {}
-  const ws = getWorkspaceId();
-  const defaultProfile = {
-    name: "Guest Operator",
-    email: "guest@vaultpulse.local",
-    role: "PayOps Visitor",
-    workspaceId: ws,
-    isAuthenticated: false,
+  return null;
+}
+
+export function loginAccount({ email, name, role = "CUSTOMER", roomNumber = "101", bedCode = "Bed-A" }) {
+  const cleanEmail = (email || "").trim().toLowerCase();
+  const accounts = getAccounts();
+  let found = accounts.find((a) => a.email === cleanEmail);
+  const resolvedRole = found ? found.role : (role === "ADMIN" ? "ADMIN" : "CUSTOMER");
+  const resolvedName = (name && name.trim()) || (found && found.name) || cleanEmail.split("@")[0] || "Member";
+
+  const session = {
+    name: resolvedName,
+    email: cleanEmail,
+    role: resolvedRole,
+    roomNumber: (found && found.roomNumber) || roomNumber || "101",
+    bedCode: (found && found.bedCode) || bedCode || "Bed-A",
   };
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(defaultProfile));
-  return defaultProfile;
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
 }
 
-function getRegisteredUsers() {
-  try {
-    return JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
-  } catch (_) {
-    return [];
-  }
-}
-
-function saveRegisteredUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-export function signupUser({ name, email, role = "DevOps & PayOps Analyst" }) {
-  const cleanEmail = email.trim().toLowerCase();
-  const cleanName = name.trim() || cleanEmail.split("@")[0];
-  const users = getRegisteredUsers();
-  let existing = users.find((u) => u.email === cleanEmail);
-  if (!existing) {
-    existing = {
-      name: cleanName,
-      email: cleanEmail,
-      role,
-      workspaceId: "user_" + btoa(cleanEmail).replace(/[^a-zA-Z0-9]/g, "").slice(0, 12).toLowerCase(),
-    };
-    users.push(existing);
-    saveRegisteredUsers(users);
-  } else {
-    existing.name = cleanName;
-    existing.role = role;
-    saveRegisteredUsers(users);
-  }
-  localStorage.setItem(WS_KEY, existing.workspaceId);
-  const profile = { ...existing, isAuthenticated: true };
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-  return profile;
-}
-
-export function loginUser({ email, name }) {
-  const cleanEmail = email.trim().toLowerCase();
-  const users = getRegisteredUsers();
-  let existing = users.find((u) => u.email === cleanEmail);
-  const displayName = (name && name.trim()) || (existing && existing.name) || cleanEmail.split("@")[0];
-  const role = (existing && existing.role) || "PayOps Engineer";
-  const ws =
-    (existing && existing.workspaceId) ||
-    "user_" + btoa(cleanEmail).replace(/[^a-zA-Z0-9]/g, "").slice(0, 12).toLowerCase();
-
-  if (!existing) {
-    users.push({ name: displayName, email: cleanEmail, role, workspaceId: ws });
-    saveRegisteredUsers(users);
-  }
-  localStorage.setItem(WS_KEY, ws);
-  const profile = { name: displayName, email: cleanEmail, role, workspaceId: ws, isAuthenticated: true };
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-  return profile;
-}
-
-export function startFreshGuestSession() {
-  const freshWs = generateWorkspaceId("guest");
-  localStorage.setItem(WS_KEY, freshWs);
-  const profile = {
-    name: "Guest Operator",
-    email: "guest@vaultpulse.local",
-    role: "Fresh Session Visitor",
-    workspaceId: freshWs,
-    isAuthenticated: false,
+export function signupAccount({ name, email, role = "CUSTOMER", roomNumber = "102", bedCode = "Bed-A" }) {
+  const cleanEmail = (email || "").trim().toLowerCase();
+  const cleanName = (name && name.trim()) || cleanEmail.split("@")[0] || "New Member";
+  const normalizedRole = role === "ADMIN" ? "ADMIN" : "CUSTOMER";
+  const newAcc = {
+    name: cleanName,
+    email: cleanEmail,
+    role: normalizedRole,
+    roomNumber: normalizedRole === "ADMIN" ? "Admin-Desk" : (roomNumber || "102"),
+    bedCode: normalizedRole === "ADMIN" ? "HQ" : (bedCode || "Bed-A"),
   };
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-  return profile;
+  const accounts = getAccounts().filter((a) => a.email !== cleanEmail);
+  accounts.push(newAcc);
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+  localStorage.setItem(SESSION_KEY, JSON.stringify(newAcc));
+  return newAcc;
 }
 
-export function logoutUser() {
-  return startFreshGuestSession();
+export function logoutAccount() {
+  localStorage.removeItem(SESSION_KEY);
 }
 
-const api = axios.create({ baseURL: BASE_URL });
+const pgClient = axios.create({ baseURL: `${BASE_URL}/pg` });
 
-api.interceptors.request.use((config) => {
-  config.headers = config.headers || {};
-  config.headers["X-Workspace-Id"] = getWorkspaceId();
-  return config;
-});
+export const fetchPgUnits = async () => (await pgClient.get("/units")).data;
+export const addPgUnit = async (data) => (await pgClient.post("/units", data)).data;
+export const updatePgUnit = async (id, data) => (await pgClient.put(`/units/${id}`, data)).data;
+export const deletePgUnit = async (id) => pgClient.delete(`/units/${id}`);
+export const payUnitRent = async (id, payload) => (await pgClient.post(`/units/${id}/pay-rent`, payload)).data;
+export const requestUnitLeave = async (id, payload) => (await pgClient.post(`/units/${id}/leave-request`, payload)).data;
 
-export const fetchTransactions = async () => (await api.get("/transactions")).data;
-export const fetchTelemetry = async () => (await api.get("/telemetry")).data;
-export const submitTransaction = async (data) => (await api.post("/transactions", data)).data;
-export const updateTxnStatus = async (id, status) =>
-  (await api.patch(`/transactions/${id}/status?status=${encodeURIComponent(status)}`)).data;
-export const deleteTransaction = async (id) => api.delete(`/transactions/${id}`);
+export const fetchPgMessages = async () => (await pgClient.get("/messages")).data;
+export const sendPgMessage = async (data) => (await pgClient.post("/messages", data)).data;
+export const resolvePgMessage = async (id, adminReply) =>
+  (await pgClient.patch(`/messages/${id}/resolve`, { adminReply })).data;
+
+export const fetchPgSummary = async () => (await pgClient.get("/summary")).data;
