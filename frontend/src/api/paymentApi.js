@@ -1,37 +1,7 @@
 import axios from "axios";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "/api";
-const SESSION_KEY = "pg_active_session";
-const ACCOUNTS_KEY = "pg_registered_accounts";
-
-const DEFAULT_ACCOUNTS = [
-  {
-    name: "Owner Admin",
-    email: "owner@vaultpulse.in",
-    role: "ADMIN",
-    roomNumber: "Admin-Desk",
-    bedCode: "HQ",
-  },
-  {
-    name: "Rohan Deshmukh",
-    email: "rohan@resident.in",
-    role: "CUSTOMER",
-    roomNumber: "101",
-    bedCode: "Bed-A",
-  },
-];
-
-export function getAccounts() {
-  try {
-    const raw = localStorage.getItem(ACCOUNTS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (_) {}
-  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(DEFAULT_ACCOUNTS));
-  return DEFAULT_ACCOUNTS;
-}
+const SESSION_KEY = "pg_active_session_v3";
 
 export function getActiveSession() {
   try {
@@ -41,40 +11,8 @@ export function getActiveSession() {
   return null;
 }
 
-export function loginAccount({ email, name, role = "CUSTOMER", roomNumber = "101", bedCode = "Bed-A" }) {
-  const cleanEmail = (email || "").trim().toLowerCase();
-  const accounts = getAccounts();
-  let found = accounts.find((a) => a.email === cleanEmail);
-  const resolvedRole = found ? found.role : (role === "ADMIN" ? "ADMIN" : "CUSTOMER");
-  const resolvedName = (name && name.trim()) || (found && found.name) || cleanEmail.split("@")[0] || "Member";
-
-  const session = {
-    name: resolvedName,
-    email: cleanEmail,
-    role: resolvedRole,
-    roomNumber: (found && found.roomNumber) || roomNumber || "101",
-    bedCode: (found && found.bedCode) || bedCode || "Bed-A",
-  };
+export function setActiveSession(session) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  return session;
-}
-
-export function signupAccount({ name, email, role = "CUSTOMER", roomNumber = "102", bedCode = "Bed-A" }) {
-  const cleanEmail = (email || "").trim().toLowerCase();
-  const cleanName = (name && name.trim()) || cleanEmail.split("@")[0] || "New Member";
-  const normalizedRole = role === "ADMIN" ? "ADMIN" : "CUSTOMER";
-  const newAcc = {
-    name: cleanName,
-    email: cleanEmail,
-    role: normalizedRole,
-    roomNumber: normalizedRole === "ADMIN" ? "Admin-Desk" : (roomNumber || "102"),
-    bedCode: normalizedRole === "ADMIN" ? "HQ" : (bedCode || "Bed-A"),
-  };
-  const accounts = getAccounts().filter((a) => a.email !== cleanEmail);
-  accounts.push(newAcc);
-  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-  localStorage.setItem(SESSION_KEY, JSON.stringify(newAcc));
-  return newAcc;
 }
 
 export function logoutAccount() {
@@ -82,6 +20,17 @@ export function logoutAccount() {
 }
 
 const pgClient = axios.create({ baseURL: `${BASE_URL}/pg` });
+
+export const ownerLoginApi = async (payload) => (await pgClient.post("/auth/owner-login", payload)).data;
+export const customerLoginApi = async (payload) => (await pgClient.post("/auth/customer-login", payload)).data;
+
+export const fetchResidents = async () => (await pgClient.get("/residents")).data;
+export const addResident = async (data) => (await pgClient.post("/residents", data)).data;
+export const removeResident = async (id) => pgClient.delete(`/residents/${id}`);
+
+export const fetchAnnouncements = async () => (await pgClient.get("/announcements")).data;
+export const createAnnouncement = async (data) => (await pgClient.post("/announcements", data)).data;
+export const deleteAnnouncement = async (id) => pgClient.delete(`/announcements/${id}`);
 
 export const fetchPgUnits = async () => (await pgClient.get("/units")).data;
 export const addPgUnit = async (data) => (await pgClient.post("/units", data)).data;

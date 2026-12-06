@@ -19,6 +19,8 @@ public class PgUnitRecord {
     private String tenantEmail;
     private String tenantPhone;
     private Double monthlyRentInr;
+    private Double meterUnits;
+    private Double utilityShareInr;
     private String rentStatus;      // PAID | PENDING
     private String occupancyStatus; // OCCUPIED | VACANT | LEAVE_REQUESTED
     private String leaveRequestNote;
@@ -28,11 +30,15 @@ public class PgUnitRecord {
     @PreUpdate
     public void syncDefaults() {
         this.updatedAt = LocalDateTime.now().toString().substring(0, 19).replace("T", " ");
-        if (this.buildingName == null || this.buildingName.isBlank()) this.buildingName = "Tower A - Hinjewadi";
+        if (this.buildingName == null || this.buildingName.isBlank()) this.buildingName = "VaultPulse Heights";
         if (this.floorName == null || this.floorName.isBlank()) this.floorName = "Floor 1";
         if (this.roomNumber == null || this.roomNumber.isBlank()) this.roomNumber = "101";
         if (this.bedCode == null || this.bedCode.isBlank()) this.bedCode = "Bed-A";
-        if (this.monthlyRentInr == null || this.monthlyRentInr < 0) this.monthlyRentInr = 7500.0;
+        if (this.monthlyRentInr == null || this.monthlyRentInr < 0) this.monthlyRentInr = 8000.0;
+        if (this.meterUnits == null || this.meterUnits < 0) this.meterUnits = 25.0;
+        if (this.utilityShareInr == null || this.utilityShareInr < 0) {
+            this.utilityShareInr = Math.round(this.meterUnits * 9.0 * 100.0) / 100.0;
+        }
         if (this.rentStatus == null || this.rentStatus.isBlank()) this.rentStatus = "PENDING";
         if (this.occupancyStatus == null || this.occupancyStatus.isBlank()) {
             this.occupancyStatus = (this.tenantName != null && !this.tenantName.isBlank()) ? "OCCUPIED" : "VACANT";
@@ -65,6 +71,12 @@ public class PgUnitRecord {
 
     public Double getMonthlyRentInr() { return monthlyRentInr; }
     public void setMonthlyRentInr(Double monthlyRentInr) { this.monthlyRentInr = monthlyRentInr; }
+
+    public Double getMeterUnits() { return meterUnits; }
+    public void setMeterUnits(Double meterUnits) { this.meterUnits = meterUnits; }
+
+    public Double getUtilityShareInr() { return utilityShareInr; }
+    public void setUtilityShareInr(Double utilityShareInr) { this.utilityShareInr = utilityShareInr; }
 
     public String getRentStatus() { return rentStatus; }
     public void setRentStatus(String rentStatus) { this.rentStatus = rentStatus; }
