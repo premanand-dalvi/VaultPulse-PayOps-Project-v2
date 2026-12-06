@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultpulse-frontend
+  namespace: vaultpulse
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: vaultpulse-frontend
+  template:
+    metadata:
+      labels:
+        app: vaultpulse-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: premananddalvi2005/vaultpulse-frontend:latest
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vaultpulse-frontend-svc
+  namespace: vaultpulse
+spec:
+  selector:
+    app: vaultpulse-frontend
+  ports:
+    - port: 80
+      targetPort: 80
